@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - GospelFlix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0b0f19; color: #fff; }
+        
+        /* Botões de Download */
+        .btn-download { margin: 5px; font-weight: bold; }
+        .btn-drive { background-color: #1fa463; color: white; }
+        .btn-mega { background-color: #d9272e; color: white; }
+        .btn-torrent { background-color: #6a1b9a; color: white; }
+        .btn-mediafire { background-color: #0078D7; color: white; }
+        .btn-telegram { background-color: #0088cc; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5">
+    <a href="{{ url_for('index') }}" class="btn btn-outline-light mb-4">&larr; Voltar ao Acervo</a>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <h2 class="mb-3">{{ movie.title }}</h2>
+            <span class="badge bg-secondary mb-3">{{ movie.category }}</span>
+            
+            <!-- ÁREA DO PLAYER INTELIGENTE -->
+            <div class="ratio ratio-16x9 shadow-lg rounded overflow-hidden mb-4" style="background: #000; border: 1px solid rgba(255,215,0,0.2);">
+                {% if movie.streaming_url.endswith('.mp4') or movie.streaming_url.endswith('.mkv') or movie.streaming_url.startswith('/') or 'drive.google.com/uc' in movie.streaming_url %}
+                    
+                    <!-- PLAYER PRÓPRIO (HTML5) para ficheiros locais ou links diretos -->
+                    <video controls class="w-100 h-100" style="object-fit: cover;" poster="{{ movie.cover }}" controlsList="nodownload">
+                        <source src="{{ movie.streaming_url }}" type="video/mp4">
+                        Seu navegador não suporta a reprodução nativa deste vídeo.
+                    </video>
+                    
+                {% else %}
+                    
+                    <!-- PLAYER DE TERCEIROS (Iframe) para YouTube ou links padrão de visualização -->
+                    <iframe src="{{ movie.streaming_url }}" title="Player GospelFlix" allowfullscreen style="border: none;"></iframe>
+                    
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            
+            <!-- Estilos CSS embutidos para os efeitos de Gliter e Moldura Animada -->
+            <style>
+                /* Moldura que gira */
+                .verse-wrapper {
+                    position: relative;
+                    border-radius: 14px;
+                    padding: 2px; /* Espessura da moldura luminosa */
+                    overflow: hidden;
+                    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.15);
+                    margin-bottom: 1.5rem;
+                }
+                .verse-wrapper::before {
+                    content: '';
+                    position: absolute;
+                    top: -50%; left: -50%; width: 200%; height: 200%;
+                    background: conic-gradient(from 0deg, transparent 0%, rgba(255, 215, 0, 0.1) 25%, rgba(255, 215, 0, 0.8) 50%, rgba(255, 215, 0, 0.1) 75%, transparent 100%);
+                    animation: spin-border 4s linear infinite;
+                    z-index: 0;
+                }
+                /* Fundo escuro interno do quadro */
+                .verse-inner {
+                    position: relative;
+                    background: linear-gradient(135deg, #1b122b, #090514);
+                    border-radius: 12px;
+                    z-index: 1;
+                    padding: 1.5rem;
+                    text-align: center;
+                    overflow: hidden;
+                }
+                /* Efeito do texto do versículo */
+                .verse-text {
+                    font-family: 'Georgia', serif; 
+                    font-weight: 300;
+                    color: #fff;
+                    text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+                }
+                /* Animação das estrelinhas/glitter */
+                .sparkle {
+                    position: absolute;
+                    background: #fff;
+                    border-radius: 50%;
+                    box-shadow: 0 0 6px 1px rgba(255, 215, 0, 0.8);
+                    animation: twinkle ease-in-out infinite alternate;
+                    z-index: 0;
+                }
+                /* Animações Keyframes */
+                @keyframes spin-border { 100% { transform: rotate(360deg); } }
+                @keyframes twinkle {
+                    0% { opacity: 0.1; transform: scale(0.5); }
+                    100% { opacity: 1; transform: scale(1.5); }
+                }
+            </style>
+
+            <!-- Quadrinho Chamativo do Versículo do Dia -->
+            {% if verse %}
+            <div class="verse-wrapper">
+                <div class="verse-inner">
+                    
+                    <!-- Estrelinhas flutuantes ao fundo -->
+                    <div class="sparkle" style="top: 15%; left: 10%; width: 3px; height: 3px; animation-duration: 1.5s; animation-delay: 0s;"></div>
+                    <div class="sparkle" style="top: 25%; right: 15%; width: 4px; height: 4px; animation-duration: 2s; animation-delay: 0.5s;"></div>
+                    <div class="sparkle" style="bottom: 20%; left: 20%; width: 2px; height: 2px; animation-duration: 1.2s; animation-delay: 1s;"></div>
+                    <div class="sparkle" style="bottom: 15%; right: 25%; width: 3px; height: 3px; animation-duration: 1.8s; animation-delay: 0.3s;"></div>
+                    <div class="sparkle" style="top: 50%; left: 5%; width: 2px; height: 2px; animation-duration: 2.2s; animation-delay: 0.8s;"></div>
+
+                    <div style="position: relative; z-index: 2;">
+                        <span class="badge text-uppercase fw-bold mb-3 px-3 py-2 shadow-sm" style="background: rgba(255, 215, 0, 0.15); color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.3); letter-spacing: 1.5px; font-size: 0.75rem;">
+                            ✨ Palavra do Dia
+                        </span>
+                        
+                        <h5 class="fst-italic lh-base mb-3 mt-2 verse-text">"{{ verse.text }}"</h5>
+                        <h6 class="fw-bold mb-4" style="color: #d4af37; font-size: 0.85rem;">— {{ verse.ref }}</h6>
+                        
+                        <!-- Call to Action com botão iluminado -->
+                        <button class="btn btn-sm rounded-pill px-4 py-2 fw-bold" style="background: linear-gradient(45deg, #d4af37, #ffdf00); color: #000; transition: all 0.3s; box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4); border: none;" onmouseover="this.style.transform='scale(1.05)';" onmouseout="this.style.transform='scale(1)';" onclick="shareVerse()">
+                            Compartilhar Bênção <i class="ms-1">📲</i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Script para o botão de Compartilhar -->
+            <script>
+                function shareVerse() {
+                    if (navigator.share) {
+                        navigator.share({
+                            title: 'Palavra do Dia - GospelFlix',
+                            text: '✨ "{{ verse.text }}"\n— {{ verse.ref }}\n\nAssista a filmes edificantes gratuitamente no GospelFlix!',
+                            url: window.location.href
+                        }).catch(console.error);
+                    } else {
+                        alert('Copie a Palavra: "{{ verse.text }}" - {{ verse.ref }}');
+                    }
+                }
+            </script>
+            {% endif %}
+
+            <!-- Seção de Downloads (Aparece apenas se não estiver oculta no painel) -->
+            {% if not hide_downloads %}
+            <div class="card bg-dark border-secondary p-4 mt-2 shadow-lg" style="border-radius: 12px;">
+                <h5 class="text-center mb-3 text-light">Opções de Download</h5>
+                <p class="text-muted text-center small mb-4">Escolha um servidor seguro para baixar o filme em alta qualidade.</p>
+                
+                <div class="d-grid gap-2">
+                    {% for platform, link in movie.downloads.items() %}
+                        {% if 'Drive' in platform %}
+                            <a href="{{ link }}" target="_blank" class="btn btn-drive btn-download">⬇ Baixar via {{ platform }}</a>
+                        {% elif 'Mega' in platform %}
+                            <a href="{{ link }}" target="_blank" class="btn btn-mega btn-download">⬇ Baixar via {{ platform }}</a>
+                        {% elif 'Torrent' in platform %}
+                            <a href="{{ link }}" class="btn btn-torrent btn-download">🧲 Baixar via {{ platform }}</a>
+                        {% elif 'MediaFire' in platform %}
+                            <a href="{{ link }}" target="_blank" class="btn btn-mediafire btn-download">⬇ Baixar via {{ platform }}</a>
+                        {% elif 'Telegram' in platform %}
+                            <a href="{{ link }}" target="_blank" class="btn btn-telegram btn-download">⬇ Baixar via {{ platform }}</a>
+                        {% else %}
+                            <a href="{{ link }}" target="_blank" class="btn btn-light btn-download text-dark fw-bold">⬇ Baixar via {{ platform }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

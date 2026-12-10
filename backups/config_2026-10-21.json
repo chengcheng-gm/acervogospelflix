@@ -1,0 +1,22 @@
+{
+    "hide_downloads": true,
+    "verses": [
+        {
+            "text": "Não vos vingueis a vós mesmos, amados, mas dai lugar à ira, porque está escrito: Minha é a vingança; Eu recompensarei, diz o Senhor.",
+            "ref": "Romanos 12:19"
+        }
+    ],
+    "admins": [
+        {
+            "username": "acervcrst2027",
+            "password": "@#9SxcTm0z37Df*"
+        },
+        {
+            "username": "acerveditors",
+            "password": "@#9SxD62mkLzA*"
+        }
+    ],
+    "bg_color": "#415190",
+    "theme_color": "#4fe000",
+    "fireflies": true
+}

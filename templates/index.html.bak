@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GospelFlix - Acervo Cristão</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- VARIÁVEIS DE TEMA DINÂMICO -->
+    <style>
+        :root {
+            --bg-color: {{ config.get('bg_color', '#0b0f19') }};
+            --theme-color: {{ config.get('theme_color', '#e50914') }};
+        }
+        
+        body { 
+            background-color: var(--bg-color); 
+            color: #fff; 
+            scroll-behavior: smooth; 
+        }
+        html { scroll-padding-top: 100px; }
+        .navbar { background-color: rgba(0,0,0,0.4); backdrop-filter: blur(10px); }
+        .text-theme { color: var(--theme-color) !important; }
+        
+        .movie-card { transition: transform 0.3s; border: none; background: transparent; position: relative; overflow: hidden; }
+        .movie-card:hover { transform: scale(1.05); cursor: pointer; z-index: 20; }
+        .movie-cover { border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); aspect-ratio: 2/3; object-fit: cover; }
+        
+        /* EFEITO DE HOVER COM A SINOPSE E BOTÃO VEJA MAIS */
+        .movie-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 35px); 
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff; opacity: 0; transition: opacity 0.3s ease;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 15px; border-radius: 8px 8px 0 0;
+            backdrop-filter: blur(3px);
+        }
+        .movie-card:hover .movie-overlay { opacity: 1; }
+        .synopsis-text {
+            font-size: 0.85rem; line-height: 1.4; margin-bottom: 10px;
+            display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        
+        .category-title { margin-top: 30px; margin-bottom: 15px; border-left: 4px solid var(--theme-color); padding-left: 10px; font-weight: bold; }
+        a { text-decoration: none; color: inherit; }
+
+        .banner-wrapper {
+            position: relative; margin: 2rem auto 3rem auto; border-radius: 16px; padding: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            background-size: 200% 100%; animation: brilho-borda 4s linear infinite; z-index: 10;
+        }
+        .banner-inner {
+            background: linear-gradient(135deg, rgba(0,0,0,0.6), rgba(0,0,0,0.9));
+            border-radius: 14px; padding: 3rem 2rem; text-align: center; position: relative; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(5px);
+        }
+        .banner-title { font-family: 'Georgia', serif; font-weight: 300; font-size: 2.2rem; text-shadow: 0 0 15px rgba(255,255,255,0.2); margin-bottom: 0.5rem; }
+        .banner-subtitle { color: var(--theme-color); font-size: 1rem; font-weight: 600; margin-bottom: 2rem; letter-spacing: 1.5px; text-transform: uppercase; }
+        
+        .btn-gold {
+            background: linear-gradient(45deg, var(--theme-color), #fff); color: #000; border: none;
+            padding: 12px 35px; border-radius: 50px; font-weight: bold; font-size: 1rem; text-transform: uppercase;
+            transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.5); cursor: pointer; text-decoration: none;
+        }
+        .btn-gold:hover { transform: translateY(-3px) scale(1.05); color: #000; }
+
+        .sparkle {
+            position: absolute; background: #fff; border-radius: 50%; box-shadow: 0 0 8px 2px rgba(255, 215, 0, 0.6);
+            animation: twinkle ease-in-out infinite alternate; z-index: 0;
+        }
+        @keyframes twinkle { 0% { opacity: 0.1; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1.5); } }
+        @keyframes brilho-borda { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* SISTEMA DE VAGALUMES GLOBAIS */
+        {% if config.get('fireflies') %}
+        .firefly {
+            position: fixed; width: 4px; height: 4px; background-color: #fff; border-radius: 50%;
+            box-shadow: 0 0 10px 2px var(--theme-color); pointer-events: none; z-index: 0;
+            animation: floatUp 15s infinite linear, blink 2s infinite alternate;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) translateX(0px) scale(0); opacity: 0; }
+            10% { opacity: 1; transform: translateY(90vh) translateX(20px) scale(1); }
+            90% { opacity: 1; transform: translateY(10vh) translateX(-20px) scale(1); }
+            100% { transform: translateY(-10vh) translateX(0px) scale(0); opacity: 0; }
+        }
+        @keyframes blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+        {% endif %}
+
+        /* ESTILOS DO WIDGET DE ÁUDIO */
+        .audio-widget {
+            position: fixed; bottom: 20px; left: 20px; z-index: 1050; 
+            background: rgba(0,0,0,0.8); padding: 8px 15px; border-radius: 50px; 
+            border: 1px solid var(--theme-color); display: flex; align-items: center; gap: 10px; 
+            backdrop-filter: blur(5px); box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: transform 0.3s;
+        }
+        .audio-widget:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<!-- WIDGET DE ÁUDIO GLOBAL E PLAYER INVISÍVEL -->
+<div id="audio-widget" class="audio-widget" style="display: none;">
+    <div class="spinner-grow spinner-grow-sm" role="status" id="audio-indicator" style="color: var(--theme-color); display: none;"></div>
+    <button id="btnToggleAudio" class="btn btn-sm text-white fw-bold" style="border: none; background: transparent; padding: 0;" onclick="toggleAudioManual()">
+        ▶ Ligar player
+    </button>
+</div>
+<div id="yt-invisible-player" style="position: absolute; width: 0; height: 0; pointer-events: none; opacity: 0; top: -9999px;"></div>
+
+<!-- CONTAINER DE VAGALUMES -->
+{% if config.get('fireflies') %}
+<div id="fireflies-container"></div>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const container = document.getElementById("fireflies-container");
+        for(let i=0; i<35; i++) {
+            let firefly = document.createElement("div");
+            firefly.className = "firefly";
+            firefly.style.left = Math.random() * 100 + "vw";
+            firefly.style.animationDuration = (Math.random() * 15 + 10) + "s, " + (Math.random() * 2 + 1) + "s";
+            firefly.style.animationDelay = (Math.random() * 10) + "s, 0s";
+            container.appendChild(firefly);
+        }
+    });
+</script>
+{% endif %}
+
+<nav class="navbar navbar-dark p-3 sticky-top" style="z-index: 1000;">
+    <div class="container-fluid d-flex justify-content-center align-items-center">
+        <span class="navbar-brand mb-0 h1 text-theme fw-bold" style="letter-spacing: 2px;">GOSPEL FLIX</span>
+    </div>
+</nav>
+
+<div class="container mt-4 mb-5" style="position: relative; z-index: 10;">
+    
+    <div class="banner-wrapper">
+        <div class="banner-inner">
+            <div class="sparkle" style="top: 20%; left: 15%; width: 4px; height: 4px; animation-duration: 1.5s; animation-delay: 0s;"></div>
+            <div class="sparkle" style="top: 35%; right: 20%; width: 5px; height: 5px; animation-duration: 2s; animation-delay: 0.5s;"></div>
+            <div class="sparkle" style="bottom: 25%; left: 25%; width: 3px; height: 3px; animation-duration: 1.2s; animation-delay: 1s;"></div>
+            <div class="sparkle" style="bottom: 30%; right: 15%; width: 4px; height: 4px; animation-duration: 1.8s; animation-delay: 0.3s;"></div>
+            <div class="sparkle" style="top: 50%; left: 8%; width: 2px; height: 2px; animation-duration: 2.2s; animation-delay: 0.8s;"></div>
+            <div class="sparkle" style="top: 15%; right: 10%; width: 3px; height: 3px; animation-duration: 1.6s; animation-delay: 0.2s;"></div>
+
+            <div style="position: relative; z-index: 2;">
+                <h2 class="banner-title">Acervo Cristão</h2>
+                <p class="banner-subtitle">Unidos em favor do Ministério de Cristo</p>
+                <button onclick="window.scrollBy({top: window.innerHeight * 0.6, behavior: 'smooth'});" class="btn-gold">✨ Começar a Assistir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="catalogo">
+        {% for category, movies in categories.items() %}
+            <h4 class="category-title">{{ category }}</h4>
+            <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-4">
+                {% for movie in movies %}
+                <div class="col">
+                    <a href="{{ url_for('movie', movie_id=movie.id) }}">
+                        <div class="card movie-card">
+                            <img src="{{ movie.cover }}" class="card-img-top movie-cover" alt="{{ movie.title }}">
+                            
+                            {% if movie.synopsis %}
+                            <div class="movie-overlay">
+                                <p class="synopsis-text">{{ movie.synopsis }}</p>
+                                <button class="btn btn-sm btn-outline-light rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#sinopseModal{{ movie.id }}" onclick="event.preventDefault(); event.stopPropagation();">
+                                    Veja mais
+                                </button>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="card-body p-2 text-center">
+                                <h6 class="card-title text-light" style="font-size: 0.9rem;">{{ movie.title }}</h6>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- MODAIS DE SINOPSE RENDERIZADOS FORA DO CONTAINER PRINCIPAL PARA EVITAR BUG DE Z-INDEX -->
+{% for category, movies in categories.items() %}
+    {% for movie in movies %}
+        {% if movie.synopsis %}
+        <div class="modal fade" id="sinopseModal{{ movie.id }}" tabindex="-1" aria-labelledby="modalLabel{{ movie.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content" style="background-color: var(--bg-color); border: 1px solid var(--theme-color); box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+                    <div class="modal-header" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <h5 class="modal-title fw-bold text-theme" id="modalLabel{{ movie.id }}">{{ movie.title }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body text-light" style="font-size: 0.95rem; line-height: 1.6; text-align: justify;">
+                        {{ movie.synopsis }}
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                        <a href="{{ url_for('movie', movie_id=movie.id) }}" class="btn btn-gold btn-sm px-4">Assistir</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+{% endfor %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- SCRIPTS DO PLAYER DE ÁUDIO INVISÍVEL -->
+<script>
+    // =========================================================================
+    // INSIRA AQUI O SEU LINK DO YOUTUBE OU DO GOOGLE DRIVE (.MP4 / .MP3)
+    // =========================================================================
+    const AUDIO_URL = "https://www.youtube.com/watch?v=5qap5aO4i9A"; 
+    
+    let isPlaying = false;
+    let ytPlayer = null;
+    let html5Audio = null;
+    
+    // Verifica a preferência do usuário salva no navegador (Por padrão é 'on' se nunca tiver escolhido)
+    let userAudioPref = localStorage.getItem('gospelflix_audio_pref') || 'on';
+
+    function formatDriveLink(url) {
+        if (url.includes('drive.google.com') && url.includes('/view')) {
+            let idMatch = url.match(/\/d\/(.*?)\//);
+            if (idMatch && idMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
+            }
+        }
+        return url;
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        if (!AUDIO_URL || AUDIO_URL.trim() === "") return;
+        
+        document.getElementById("audio-widget").style.display = "flex";
+        let finalUrl = formatDriveLink(AUDIO_URL);
+
+        if (finalUrl.includes('youtube.com') || finalUrl.includes('youtu.be')) {
+            let tag = document.createElement('script');
+            tag.src = "https://www.youtube.com/iframe_api";
+            let firstScriptTag = document.getElementsByTagName('script')[0];
+            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        } else {
+            html5Audio = new Audio(finalUrl);
+            html5Audio.loop = true;
+            html5Audio.volume = 0.5;
+            
+            // Tenta tocar imediatamente se a preferência for 'on'
+            if(userAudioPref === 'on') {
+                html5Audio.play().then(() => {
+                    updateUI(true);
+                }).catch(e => {
+                    // O navegador bloqueou o autoplay, mantém a UI em 'desligado' aguardando clique
+                    console.log("Autoplay bloqueado pelo navegador.");
+                    updateUI(false);
+                });
+            }
+        }
+    });
+
+    function onYouTubeIframeAPIReady() {
+        let videoIdMatch = AUDIO_URL.match(/(?:youtu\.be\/|youtube\.com\/(?:.*v=|.*\/|.*embed\/))([^&?]*)/);
+        if (videoIdMatch && videoIdMatch[1]) {
+            ytPlayer = new YT.Player('yt-invisible-player', {
+                height: '0', width: '0', videoId: videoIdMatch[1],
+                playerVars: { 'autoplay': 1, 'loop': 1, 'playlist': videoIdMatch[1], 'controls': 0 },
+                events: {
+                    'onReady': function(event) {
+                        if(userAudioPref === 'on') {
+                            event.target.setVolume(50);
+                            event.target.playVideo();
+                            updateUI(true);
+                        } else {
+                            event.target.pauseVideo();
+                            updateUI(false);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function updateUI(playingState) {
+        isPlaying = playingState;
+        let btn = document.getElementById('btnToggleAudio');
+        let indicator = document.getElementById('audio-indicator');
+        
+        if (isPlaying) {
+            btn.innerHTML = "🔇 Desligar player";
+            indicator.style.display = "block";
+        } else {
+            btn.innerHTML = "▶ Ligar player";
+            indicator.style.display = "none";
+        }
+    }
+
+    function toggleAudioManual() {
+        if (!isPlaying) {
+            // LIGAR O SOM
+            if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                ytPlayer.unMute();
+                ytPlayer.setVolume(50);
+                ytPlayer.playVideo();
+            }
+            if (html5Audio) { html5Audio.play(); }
+            
+            localStorage.setItem('gospelflix_audio_pref', 'on');
+            updateUI(true);
+        } else {
+            // DESLIGAR O SOM
+            if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') { ytPlayer.pauseVideo(); }
+            if (html5Audio) { html5Audio.pause(); }
+            
+            localStorage.setItem('gospelflix_audio_pref', 'off');
+            updateUI(false);
+        }
+    }
+</script>
+
+</body>
+</html>

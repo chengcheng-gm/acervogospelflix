@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar - {{ movie.title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .form-container { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-width: 800px; margin: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 mb-5">
+    <div class="form-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>Editando: {{ movie.title }}</h4>
+            <a href="{{ url_for('admin') }}" class="btn btn-secondary btn-sm">Cancelar</a>
+        </div>
+
+        <!-- Único formulário englobando todos os dados do filme -->
+        <form method="POST">
+            
+            <h5 class="mb-3 text-primary">Informações Básicas</h5>
+            
+            <div class="mb-4 form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="visible" id="visibleSwitch" style="transform: scale(1.3); margin-right: 10px;" {% if movie.get('visible', True) %}checked{% endif %}>
+                <label class="form-check-label fw-bold text-success" for="visibleSwitch">Exibir este filme no site</label>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Título do Filme</label>
+                <!-- Campo de título adicionado aqui -->
+                <input type="text" class="form-control" name="title" value="{{ movie.title }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Categoria</label>
+                <input type="text" class="form-control" name="category" value="{{ movie.category }}" required>
+            </div>
+
+            <hr class="my-4">
+            
+            <h5 class="mb-3 text-primary">Aparência e Player</h5>
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">URL da Capa do Filme</label>
+                <input type="text" class="form-control" name="cover" value="{{ movie.cover }}">
+                <div class="form-text text-muted small">Dica: Pesquise a capa no Google, clique com o botão direito e selecione "Copiar endereço da imagem".</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Link de Streaming (Iframe do Youtube ou Drive)</label>
+                <input type="text" class="form-control" name="streaming_url" value="{{ movie.streaming_url }}" placeholder="https://www.youtube.com/embed/...">
+            </div>
+
+            <hr class="my-4">
+
+            <h5 class="mb-3 text-success">Links de Download</h5>
+            <p class="text-muted small">Deixe em branco os servidores que você não tem o arquivo. O botão sumirá automaticamente no site.</p>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Google Drive</label>
+                <input type="text" class="form-control" name="Google Drive" value="{{ movie.downloads.get('Google Drive', '') }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Mega.nz</label>
+                <input type="text" class="form-control" name="Mega.nz" value="{{ movie.downloads.get('Mega.nz', '') }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Torrent (Magnet Link)</label>
+                <input type="text" class="form-control" name="Torrent (Magnet)" value="{{ movie.downloads.get('Torrent (Magnet)', '') }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">MediaFire</label>
+                <input type="text" class="form-control" name="MediaFire" value="{{ movie.downloads.get('MediaFire', '') }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Telegram</label>
+                <input type="text" class="form-control" name="Telegram" value="{{ movie.downloads.get('Telegram', '') }}">
+            </div>
+
+            <div class="d-grid mt-4">
+                <button type="submit" class="btn btn-success btn-lg">Salvar Alterações</button>
+            </div>
+            
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações Globais - GospelFlix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .form-container { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-width: 900px; margin: auto; }
+        .verse-box { background: #f8f9fa; border-left: 4px solid #e50914; padding: 15px; margin-bottom: 15px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark p-3 mb-4">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">Painel Administrativo</span>
+        <div>
+            <a href="{{ url_for('admin_users') }}" class="btn btn-warning btn-sm me-2 fw-bold">👥 Usuários</a>
+            <a href="{{ url_for('admin_settings') }}" class="btn btn-info btn-sm me-2 fw-bold">⚙️ Configurações Globais</a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm me-2">Ver Site</a>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">Sair</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4 mb-5">
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            <strong>Aviso:</strong> {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="form-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="text-info fw-bold">⚙️ Configurações Globais do Site</h4>
+            <a href="{{ url_for('admin') }}" class="btn btn-secondary btn-sm">Voltar ao Painel Principal</a>
+        </div>
+
+        <div class="card border-success mb-4">
+            <div class="card-header bg-success text-white fw-bold">💾 Sistema de Backup Local</div>
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1 text-dark fw-bold">Backups Diários Automáticos</h6>
+                    <p class="text-muted small mb-0">O sistema cria cópias de segurança na pasta <strong>/backups</strong> da raiz do site.</p>
+                </div>
+                <form method="POST" action="{{ url_for('admin_backup_manual') }}">
+                    <button type="submit" class="btn btn-outline-success fw-bold px-4 py-2">Forçar Backup Agora</button>
+                </form>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_settings') }}">
+            
+            <div class="card border-primary mb-4">
+                <div class="card-header bg-primary text-white fw-bold">🎨 Aparência e Temas do Site</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Cor de Fundo (Background)</label>
+                            <input type="color" class="form-control form-control-color w-100" name="bg_color" value="{{ config.get('bg_color', '#0b0f19') }}" title="Escolha a cor de fundo">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Cor de Destaque (Títulos, Bordas e Brilhos)</label>
+                            <input type="color" class="form-control form-control-color w-100" name="theme_color" value="{{ config.get('theme_color', '#e50914') }}" title="Escolha a cor principal">
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" role="switch" name="fireflies" id="firefliesSwitch" style="transform: scale(1.3); margin-right: 10px;" {% if config.get('fireflies') %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="firefliesSwitch">Ativar Efeito Especial "Vagalumes" (Partículas brilhantes subindo pela tela)</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gerenciador de Áudio -->
+            <div class="card border-dark mb-4">
+                <div class="card-header bg-dark text-white fw-bold">🎵 Música de Fundo (Player Global)</div>
+                <div class="card-body">
+                    <label class="form-label fw-bold">Link do Áudio (YouTube ou Google Drive)</label>
+                    <input type="url" class="form-control" name="audio_url" value="{{ config.get('audio_url', '') }}" placeholder="Ex: https://www.youtube.com/watch?v=5qap5aO4i9A">
+                    <div class="form-text text-muted small">Cole o link de um vídeo do YouTube ou arquivo do Google Drive. Se deixar em branco, o player desaparecerá do site.</div>
+                </div>
+            </div>
+
+            <div class="card border-warning mb-4">
+                <div class="card-header bg-warning text-dark fw-bold">Modo de Exibição de Downloads</div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" name="hide_downloads" id="hideSwitch" style="transform: scale(1.3); margin-right: 10px;" {% if config.get('hide_downloads') %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="hideSwitch">Ocultar todos os botões de Download no site inteiro (Apenas Streaming ficará disponível)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-info mb-4">
+                <div class="card-header bg-info text-white fw-bold">Gerenciar Versículos do Dia</div>
+                <div class="card-body" id="verses-container">
+                    <p class="text-muted small">Adicione quantos versículos quiser. O sistema mudará o versículo automaticamente todos os dias de forma sequencial.</p>
+                    
+                    {% for verse in config.get('verses', []) %}
+                    <div class="verse-box d-flex gap-2 align-items-center">
+                        <input type="text" class="form-control w-75" name="verse_text[]" value="{{ verse.text }}" placeholder="Ex: O Senhor é o meu pastor e nada me faltará.">
+                        <input type="text" class="form-control w-25" name="verse_ref[]" value="{{ verse.ref }}" placeholder="Ex: Salmos 23:1">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="card-footer bg-white border-0">
+                    <button type="button" class="btn btn-outline-info btn-sm fw-bold" onclick="addVerse()">+ Adicionar Outro Versículo</button>
+                </div>
+            </div>
+
+            <div class="d-grid mt-4">
+                <button type="submit" class="btn btn-success btn-lg fw-bold">Salvar Configurações</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function addVerse() {
+        const container = document.getElementById('verses-container');
+        const box = document.createElement('div');
+        box.className = 'verse-box d-flex gap-2 align-items-center';
+        box.innerHTML = `
+            <input type="text" class="form-control w-75" name="verse_text[]" placeholder="Texto do Versículo">
+            <input type="text" class="form-control w-25" name="verse_ref[]" placeholder="Referência">
+            <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>
+        `;
+        container.appendChild(box);
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
