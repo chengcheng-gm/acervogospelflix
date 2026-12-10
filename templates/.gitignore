@@ -1,0 +1,7 @@
+Python/
+backups/
+*.bak
+cloudflared.exe
+__pycache__/
+*.pyc
+.env
