@@ -9,18 +9,19 @@ import time
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import requests
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 app = Flask(
     __name__,
-    template_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"),
+    template_folder=os.path.join(BASE_DIR, "templates"),
 )
-app.secret_key = os.environ.get("SECRET_KEY", "chave_secreta_gospelflix")
+app.secret_key = (os.environ.get("SECRET_KEY") or "chave_secreta_gospelflix").strip()
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IS_VERCEL = bool(os.environ.get("VERCEL"))
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
-GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()  # Ex: "usuario/gospelflix"
-GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip()
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
+GITHUB_BRANCH = (os.environ.get("GITHUB_BRANCH") or "main").strip()
 
 DEFAULT_CONFIG = {
     "hide_downloads": False,
@@ -35,7 +36,10 @@ DEFAULT_CONFIG = {
 _MEM_CACHE = {
     "database": None,
     "config": None,
+    "db_ts": 0.0,
+    "cfg_ts": 0.0,
 }
+CACHE_TTL_SECONDS = 5.0
 
 
 def _github_enabled():
@@ -124,11 +128,16 @@ def _write_local_json(filename, data):
 # ==========================================
 
 def load_database():
+    now = time.monotonic()
+    if _MEM_CACHE["database"] is not None and (now - _MEM_CACHE["db_ts"]) < CACHE_TTL_SECONDS:
+        return _MEM_CACHE["database"]
+
     if _github_enabled():
         try:
             data, _ = _github_get_file("database.json")
             if isinstance(data, list):
                 _MEM_CACHE["database"] = data
+                _MEM_CACHE["db_ts"] = now
                 return data
         except Exception as exc:
             print(f"[GitHub API] Erro ao ler database.json: {exc}")
@@ -137,11 +146,13 @@ def load_database():
 
     data = _read_local_json("database.json", [])
     _MEM_CACHE["database"] = data if isinstance(data, list) else []
+    _MEM_CACHE["db_ts"] = now
     return _MEM_CACHE["database"]
 
 
 def save_database(data):
     _MEM_CACHE["database"] = data
+    _MEM_CACHE["db_ts"] = time.monotonic()
     if not IS_VERCEL:
         _write_local_json("database.json", data)
 
@@ -155,12 +166,17 @@ def save_database(data):
 
 
 def load_config():
+    now = time.monotonic()
+    if _MEM_CACHE["config"] is not None and (now - _MEM_CACHE["cfg_ts"]) < CACHE_TTL_SECONDS:
+        return _MEM_CACHE["config"]
+
     if _github_enabled():
         try:
             data, _ = _github_get_file("config.json")
             if isinstance(data, dict):
                 normalized = _normalize_config(data)
                 _MEM_CACHE["config"] = normalized
+                _MEM_CACHE["cfg_ts"] = now
                 return normalized
         except Exception as exc:
             print(f"[GitHub API] Erro ao ler config.json: {exc}")
@@ -170,12 +186,14 @@ def load_config():
     raw_local = _read_local_json("config.json", dict(DEFAULT_CONFIG))
     normalized = _normalize_config(raw_local)
     _MEM_CACHE["config"] = normalized
+    _MEM_CACHE["cfg_ts"] = now
     return normalized
 
 
 def save_config(data):
     normalized = _normalize_config(data)
     _MEM_CACHE["config"] = normalized
+    _MEM_CACHE["cfg_ts"] = time.monotonic()
     if not IS_VERCEL:
         _write_local_json("config.json", normalized)
 
